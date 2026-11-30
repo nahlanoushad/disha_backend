@@ -156,14 +156,38 @@ const getColleges = async (req, res) => {
             filter.type = new RegExp(`^${type.trim()}$`, 'i');
         }
 
-        // Course filter
+        // Course filter (matches coursesOffered strings or courses ObjectId refs)
         if (course && course.trim() && course.toLowerCase() !== 'all') {
-            const courseRegex = new RegExp(course.trim(), 'i');
+            const courseTrimmed = course.trim();
+            const courseRegex = new RegExp(`^${courseTrimmed.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, 'i');
+            const courseFuzzyRegex = new RegExp(courseTrimmed.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&'), 'i');
+
+            // Find matching Course ObjectId if any
+            let courseIds = [];
+            try {
+                const Course = (await import('../models/Course.js')).default;
+                const matchedCourses = await Course.find({
+                    $or: [
+                        { name: courseRegex },
+                        { name: courseFuzzyRegex }
+                    ]
+                }).select('_id');
+                courseIds = matchedCourses.map(c => c._id);
+            } catch (err) {
+                // Ignore if course model lookup fails
+            }
+
             filter.$and = filter.$and || [];
+            const courseOrConditions = [
+                { coursesOffered: courseRegex },
+                { coursesOffered: courseFuzzyRegex }
+            ];
+            if (courseIds.length > 0) {
+                courseOrConditions.push({ courses: { $in: courseIds } });
+            }
+
             filter.$and.push({
-                $or: [
-                    { coursesOffered: courseRegex }
-                ]
+                $or: courseOrConditions
             });
         }
 

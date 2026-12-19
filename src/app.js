@@ -18,6 +18,7 @@ import adminInvitationRoutes from './routes/adminInvitationRoutes.js';
 import adminSubAdminRoutes from './routes/adminSubAdminRoutes.js';
 import adminCollegeRoutes from './routes/adminCollegeRoutes.js';
 import adminAuditLogRoutes from './routes/adminAuditLogRoutes.js';
+import chatbotRoutes from './routes/chatbotRoutes.js';
 const app = express();
 
 // Enable CORS
@@ -62,6 +63,9 @@ app.use('/api/student/notifications', studentNotificationRoutes);
 app.use('/api/student/aptitude', studentAptitudeRoutes);
 app.use('/api/student', studentAuthRoutes);
 app.use('/api/student', studentExamRoutes);
+
+// AI Chatbot route
+app.use('/api/chat', chatbotRoutes);
 
 // College routes
 // app.use('/api/colleges', collegeRoutes);

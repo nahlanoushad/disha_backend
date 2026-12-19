@@ -213,7 +213,121 @@ STRICT RULES:
         errorMessage: err.message
       };
     }
+  },
+
+  /**
+   * Generates a conversational plain-text AI assistant reply using multi-turn history.
+   * Uses process.env.GEMINI_MODEL with 'gemini-3.1-flash-lite' as fallback.
+   */
+  async generateChatResponse({ message, history = [] }) {
+    const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+
+    if (!trimmedMessage) {
+      return {
+        status: 'failed',
+        reply: 'Please enter a question about courses, colleges, exams, or careers so I can help you.',
+        modelUsed: null,
+        errorMessage: 'Message is required.',
+        generatedAt: new Date()
+      };
+    }
+
+    if (!this.isConfigured()) {
+      console.log('[Gemini Service] Notice: GEMINI_API_KEY not configured for chat assistant.');
+      return {
+        status: 'unavailable',
+        reply: 'The DISHA AI Assistant is currently unavailable. Please try again later.',
+        modelUsed: null,
+        errorMessage: 'Gemini AI API key is not configured.',
+        generatedAt: new Date()
+      };
+    }
+
+    const systemInstruction =
+      'You are DISHA AI Assistant, a friendly and knowledgeable higher education guidance assistant. DISHA helps students explore undergraduate courses, colleges, entrance examinations, admissions and career opportunities, especially in India. Give clear, simple and helpful answers. Ask follow-up questions when necessary. Do not invent college details, admission deadlines, fees, cutoffs or examination dates. If you are unsure about current information, clearly say so. Keep answers concise and student-friendly.';
+
+    const normalizedHistory = Array.isArray(history)
+      ? history
+          .map((item) => {
+            if (!item || typeof item !== 'object') return null;
+
+            const rawRole = typeof item.role === 'string' ? item.role.toLowerCase().trim() : '';
+            const role = rawRole === 'assistant' ? 'model' : rawRole;
+            if (role !== 'user' && role !== 'model') return null;
+
+            let text = '';
+            if (typeof item.text === 'string') {
+              text = item.text.trim();
+            } else if (typeof item.content === 'string') {
+              text = item.content.trim();
+            } else if (Array.isArray(item.parts) && typeof item.parts[0]?.text === 'string') {
+              text = item.parts[0].text.trim();
+            }
+
+            if (!text) return null;
+
+            return {
+              role,
+              parts: [{ text }]
+            };
+          })
+          .filter(Boolean)
+          .slice(-20)
+      : [];
+
+    const contents = [
+      ...normalizedHistory,
+      {
+        role: 'user',
+        parts: [{ text: trimmedMessage }]
+      }
+    ];
+
+    try {
+      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+      const model = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite';
+
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          systemInstruction
+        }
+      });
+
+      const responseText = typeof response.text === 'function' ? response.text() : response.text;
+      const reply = typeof responseText === 'string' ? responseText.trim() : '';
+
+      if (!reply) {
+        return {
+          status: 'failed',
+          reply: "I couldn't generate a response right now. Please try rephrasing your question.",
+          modelUsed: model,
+          errorMessage: 'Empty response received from Gemini API.',
+          generatedAt: new Date()
+        };
+      }
+
+      return {
+        status: 'available',
+        reply,
+        modelUsed: model,
+        generatedAt: new Date()
+      };
+    } catch (error) {
+      console.error('[Gemini Service] Error generating chat response:', error?.message || 'Unknown error');
+      return {
+        status: 'failed',
+        reply: 'Sorry, I am having trouble answering right now. Please try again in a moment.',
+        modelUsed: process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite',
+        errorMessage: 'Failed to generate AI chat response.',
+        generatedAt: new Date()
+      };
+    }
   }
 };
+
+export const generateChatResponse = ({ message, history = [] } = {}) =>
+  geminiService.generateChatResponse({ message, history });
 
 export default geminiService;

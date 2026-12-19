@@ -1,0 +1,15 @@
+meta {
+  name: Unauthorized Sub-Admin Access
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{subAdminToken}}
+}

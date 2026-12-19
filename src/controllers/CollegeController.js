@@ -1,4 +1,5 @@
 import College from '../models/College.js';
+import { createAuditLog, buildSafeChanges } from '../services/auditLogService.js';
 
 // Helper to format/normalize location payload
 const formatLocationPayload = (body) => {
@@ -112,6 +113,11 @@ const getColleges = async (req, res) => {
 
         const filter = {};
 
+        // Internal CBAC scope injected by adminCollegeRoutes (never from client query/body)
+        if (req.forcedCollegeId) {
+            filter._id = req.forcedCollegeId;
+        }
+
         // Search across college name, address, courses, city, district
         if (search && search.trim()) {
             const searchRegex = new RegExp(search.trim(), 'i');
@@ -156,14 +162,38 @@ const getColleges = async (req, res) => {
             filter.type = new RegExp(`^${type.trim()}$`, 'i');
         }
 
-        // Course filter
+        // Course filter (matches coursesOffered strings or courses ObjectId refs)
         if (course && course.trim() && course.toLowerCase() !== 'all') {
-            const courseRegex = new RegExp(course.trim(), 'i');
+            const courseTrimmed = course.trim();
+            const courseRegex = new RegExp(`^${courseTrimmed.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, 'i');
+            const courseFuzzyRegex = new RegExp(courseTrimmed.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&'), 'i');
+
+            // Find matching Course ObjectId if any
+            let courseIds = [];
+            try {
+                const Course = (await import('../models/Course.js')).default;
+                const matchedCourses = await Course.find({
+                    $or: [
+                        { name: courseRegex },
+                        { name: courseFuzzyRegex }
+                    ]
+                }).select('_id');
+                courseIds = matchedCourses.map(c => c._id);
+            } catch (err) {
+                // Ignore if course model lookup fails
+            }
+
             filter.$and = filter.$and || [];
+            const courseOrConditions = [
+                { coursesOffered: courseRegex },
+                { coursesOffered: courseFuzzyRegex }
+            ];
+            if (courseIds.length > 0) {
+                courseOrConditions.push({ courses: { $in: courseIds } });
+            }
+
             filter.$and.push({
-                $or: [
-                    { coursesOffered: courseRegex }
-                ]
+                $or: courseOrConditions
             });
         }
 
@@ -316,6 +346,11 @@ const createCollege = async (req, res) => {
 const updateCollege = async (req, res) => {
     try {
         const formattedData = formatLocationPayload(req.body);
+        const beforeCollege = req.admin?.role === 'admin'
+            ? await College.findById(req.params.id)
+                .select('name type district state city status website email phone accredited')
+                .lean()
+            : null;
         const college = await College.findByIdAndUpdate(
             req.params.id,
             formattedData,
@@ -330,6 +365,16 @@ const updateCollege = async (req, res) => {
                 message: 'College not found'
             });
         }
+
+        await createAuditLog(req, {
+            module: 'colleges',
+            action: 'UPDATE',
+            resourceType: 'College',
+            resourceId: college._id,
+            resourceLabel: college.name || beforeCollege?.name || 'College',
+            description: `Updated college "${college.name || beforeCollege?.name || req.params.id}"`,
+            changes: buildSafeChanges(beforeCollege, college, ['name', 'type', 'district', 'state', 'city', 'status', 'website', 'email', 'phone', 'accredited'])
+        });
 
         res.status(200).json(college);
     } catch (error) {

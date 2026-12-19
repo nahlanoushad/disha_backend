@@ -7,22 +7,44 @@ import {
     updateCollege,
     deleteCollege
 } from '../controllers/CollegeController.js';
+import {
+  protect,
+  requirePermission,
+  requireSuperAdmin,
+  requireAssignedCollege,
+  requireOwnCollegeParam
+} from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Get all colleges
+// Get all colleges (public)
 router.get('/', getColleges);
 
-// Get one college by ID
+// Get one college by ID (public)
 router.get('/:id', getCollegeById);
 
-// Create a new college
-router.post('/', createCollege);
+// Create a new college (Super Admin only)
+router.post('/', protect, requireSuperAdmin, createCollege);
 
-// Update a college
-router.put('/:id', updateCollege);
+// Update a college (Super Admin or Sub-Admin assigned to this college)
+router.put(
+  '/:id',
+  protect,
+  requirePermission('colleges'),
+  requireAssignedCollege,
+  requireOwnCollegeParam('id'),
+  updateCollege
+);
+router.patch(
+  '/:id',
+  protect,
+  requirePermission('colleges'),
+  requireAssignedCollege,
+  requireOwnCollegeParam('id'),
+  updateCollege
+);
 
-// Delete a college
-router.delete('/:id', deleteCollege);
+// Delete a college (Super Admin only)
+router.delete('/:id', protect, requireSuperAdmin, deleteCollege);
 
 export default router;

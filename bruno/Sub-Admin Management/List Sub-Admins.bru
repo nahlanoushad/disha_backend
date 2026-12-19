@@ -1,0 +1,19 @@
+meta {
+  name: List Sub-Admins
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/sub-admins?page=1&limit=10&search=&status=all
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

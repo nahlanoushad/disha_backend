@@ -19,6 +19,7 @@ export const seedAdmin = async () => {
       if (existingByUsername) {
         existingByUsername.email = email;
         existingByUsername.password = password; // triggers pre('save') bcrypt hashing
+        existingByUsername.role = 'superadmin';
         await existingByUsername.save();
         console.log(`[Seed] Existing admin record updated with email: ${email}`);
         return;
@@ -31,12 +32,22 @@ export const seedAdmin = async () => {
         email,
         password,
         role: 'superadmin',
+        title: 'Super Administrator',
         isActive: true
       });
 
       console.log(`[Seed] Initial admin account created successfully: ${email}`);
     } else {
-      console.log(`[Seed] Admin account verified: ${email}`);
+      if (admin.role !== 'superadmin') {
+        admin.role = 'superadmin';
+        if (!admin.title || admin.title === 'Sub-Admin') {
+          admin.title = 'Super Administrator';
+        }
+        await admin.save({ validateBeforeSave: false });
+        console.log(`[Seed] Upgraded configured Super Admin role for: ${email}`);
+      } else {
+        console.log(`[Seed] Admin account verified: ${email}`);
+      }
     }
   } catch (error) {
     console.error(`[Seed] Error seeding admin account: ${error.message}`);

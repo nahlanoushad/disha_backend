@@ -1,0 +1,37 @@
+meta {
+  name: Invalid Permission Assignment
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/admin/invitations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Blocked Perm Test",
+    "email": "blockedperm@example.com",
+    "phone": "9876543210",
+    "title": "Test",
+    "permissions": [
+      "adminManagement",
+      "adminProfile",
+      "fakeModule"
+    ]
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

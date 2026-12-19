@@ -1,0 +1,19 @@
+meta {
+  name: Filter By Action
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs?action=CREATE
+  body: none
+  auth: bearer
+}
+
+params:query {
+  action: CREATE
+}
+
+auth:bearer {
+  token: {{superAdminToken}}
+}

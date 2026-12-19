@@ -88,6 +88,11 @@ const StudentSchema = new mongoose.Schema(
     interests: {
       type: [String],
       default: []
+    },
+    affiliatedCollege: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'College',
+      default: null
     }
   },
   {
@@ -108,6 +113,8 @@ StudentSchema.pre('save', async function () {
 StudentSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
+
+StudentSchema.index({ affiliatedCollege: 1 });
 
 const Student = mongoose.model('Student', StudentSchema);
 

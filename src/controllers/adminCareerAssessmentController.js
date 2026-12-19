@@ -1,6 +1,7 @@
 import AptitudeQuestion from '../models/AptitudeQuestion.js';
 import AppError from '../utils/appError.js';
 import mongoose from 'mongoose';
+import { createAuditLog, buildSafeChanges } from '../services/auditLogService.js';
 
 /**
  * Get all career assessment questions for Admin
@@ -122,6 +123,15 @@ export const createAdminQuestion = async (req, res, next) => {
       isActive: true
     });
 
+    await createAuditLog(req, {
+      module: 'careerAssessment',
+      action: 'CREATE',
+      resourceType: 'CareerAssessment',
+      resourceId: newQuestion._id,
+      resourceLabel: newQuestion.questionText?.slice(0, 80) || 'Career Assessment Question',
+      description: `Created career assessment question in "${newQuestion.section}"`
+    });
+
     res.status(201).json({
       status: 'success',
       message: 'Assessment question created successfully',
@@ -188,6 +198,18 @@ export const updateAdminQuestion = async (req, res, next) => {
       return next(new AppError('Question not found', 404));
     }
 
+    const beforeQuestion = req.admin?.role === 'admin'
+      ? {
+          questionText: question.questionText,
+          section: question.section,
+          category: question.category,
+          answerType: question.answerType,
+          status: question.status,
+          order: question.order,
+          difficulty: question.difficulty
+        }
+      : null;
+
     if (questionText) question.questionText = questionText.trim();
     if (section) question.section = section.trim();
     if (category) question.category = category.trim();
@@ -211,6 +233,16 @@ export const updateAdminQuestion = async (req, res, next) => {
     }
 
     await question.save();
+
+    await createAuditLog(req, {
+      module: 'careerAssessment',
+      action: 'UPDATE',
+      resourceType: 'CareerAssessment',
+      resourceId: question._id,
+      resourceLabel: question.questionText?.slice(0, 80) || 'Career Assessment Question',
+      description: `Updated career assessment question in "${question.section}"`,
+      changes: buildSafeChanges(beforeQuestion, question, ['questionText', 'section', 'category', 'answerType', 'status', 'order', 'difficulty'])
+    });
 
     res.status(200).json({
       status: 'success',
@@ -240,8 +272,29 @@ export const deleteAdminQuestion = async (req, res, next) => {
       return next(new AppError('Question not found', 404));
     }
 
+    const beforeQuestion = req.admin?.role === 'admin'
+      ? {
+          questionText: question.questionText,
+          section: question.section,
+          category: question.category,
+          answerType: question.answerType,
+          status: question.status,
+          order: question.order,
+          difficulty: question.difficulty
+        }
+      : null;
+
     // Permanently remove question from database
     await AptitudeQuestion.findByIdAndDelete(id);
+
+    await createAuditLog(req, {
+      module: 'careerAssessment',
+      action: 'DELETE',
+      resourceType: 'CareerAssessment',
+      resourceId: id,
+      resourceLabel: question.questionText?.slice(0, 80) || 'Career Assessment Question',
+      description: `Deleted career assessment question from "${question.section}"`
+    });
 
     res.status(200).json({
       status: 'success',
@@ -269,6 +322,10 @@ export const updateQuestionStatus = async (req, res, next) => {
       return next(new AppError('Status must be draft, published, or archived', 400));
     }
 
+    const beforeStatusQuestion = req.admin?.role === 'admin'
+      ? await AptitudeQuestion.findById(id).select('questionText status').lean()
+      : null;
+
     const question = await AptitudeQuestion.findByIdAndUpdate(
       id,
       { status },
@@ -278,6 +335,18 @@ export const updateQuestionStatus = async (req, res, next) => {
     if (!question) {
       return next(new AppError('Question not found', 404));
     }
+
+    await createAuditLog(req, {
+      module: 'careerAssessment',
+      action: 'STATUS_CHANGE',
+      resourceType: 'CareerAssessment',
+      resourceId: question._id,
+      resourceLabel: question.questionText?.slice(0, 80) || 'Career Assessment Question',
+      description: `Changed career assessment question status to ${status}`,
+      changes: beforeStatusQuestion && beforeStatusQuestion.status !== question.status
+        ? [{ field: 'status', oldValue: beforeStatusQuestion.status, newValue: question.status }]
+        : []
+    });
 
     res.status(200).json({
       status: 'success',
@@ -305,6 +374,15 @@ export const publishQuestionSet = async (req, res, next) => {
     const publishedCount = await AptitudeQuestion.countDocuments({
       assessmentType: 'career_discovery',
       status: 'published'
+    });
+
+    await createAuditLog(req, {
+      module: 'careerAssessment',
+      action: 'PUBLISH',
+      resourceType: 'CareerAssessment',
+      resourceLabel: 'Career Assessment Question Set',
+      description: `Published ${result.modifiedCount || 0} career assessment question(s) (total published: ${publishedCount})`,
+      changes: [{ field: 'publishedCount', oldValue: null, newValue: publishedCount }]
     });
 
     res.status(200).json({

@@ -1,0 +1,31 @@
+meta {
+  name: Update Sub-Admin Details
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/admin/sub-admins/{{subAdminId}}
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Aisha Rahman",
+    "phone": "9876543211",
+    "title": "Senior Course Coordinator"
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

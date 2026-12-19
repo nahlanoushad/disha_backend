@@ -9,12 +9,12 @@ import {
   publishQuestionSet,
   previewQuestionSet
 } from '../controllers/adminCareerAssessmentController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, requirePermission } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
-// Protect all routes - Admin only
-router.use(protect);
+// Protect all routes - Admin + 'careerAssessment' permission
+router.use(protect, requirePermission('careerAssessment'));
 
 router
   .route('/questions')

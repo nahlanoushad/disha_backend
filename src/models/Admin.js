@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import { VALID_ADMIN_PERMISSIONS } from '../constants/adminPermissions.js';
 
 const AdminSchema = new mongoose.Schema(
   {
@@ -12,7 +13,10 @@ const AdminSchema = new mongoose.Schema(
     username: {
       type: String,
       trim: true,
-      default: 'admin'
+      lowercase: true,
+      default: function () {
+        return this.email || `admin_${this._id}`;
+      }
     },
     email: {
       type: String,
@@ -25,6 +29,11 @@ const AdminSchema = new mongoose.Schema(
         'Please enter a valid email address'
       ]
     },
+    phone: {
+      type: String,
+      trim: true,
+      default: ''
+    },
     password: {
       type: String,
       required: [true, 'Password is required'],
@@ -35,6 +44,36 @@ const AdminSchema = new mongoose.Schema(
       type: String,
       enum: ['admin', 'superadmin'],
       default: 'admin'
+    },
+    title: {
+      type: String,
+      trim: true,
+      default: function () {
+        return this.role === 'superadmin' ? 'Super Administrator' : 'Sub-Admin';
+      }
+    },
+    permissions: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (arr) =>
+          Array.isArray(arr) && arr.every((p) => VALID_ADMIN_PERMISSIONS.includes(p)),
+        message: 'Permissions contain an invalid module identifier'
+      }
+    },
+    invitedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Admin',
+      default: null
+    },
+    invitedAt: {
+      type: Date,
+      default: null
+    },
+    assignedCollege: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'College',
+      default: null
     },
     isActive: {
       type: Boolean,
@@ -63,6 +102,8 @@ AdminSchema.pre('save', async function () {
 AdminSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
+
+AdminSchema.index({ role: 1, assignedCollege: 1 });
 
 const Admin = mongoose.model('Admin', AdminSchema);
 

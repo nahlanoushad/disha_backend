@@ -1,0 +1,19 @@
+meta {
+  name: Revoke Invitation
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/admin/invitations/{{invitationId}}/revoke
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

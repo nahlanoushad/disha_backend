@@ -1,0 +1,33 @@
+meta {
+  name: Update Sub-Admin Permissions
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/admin/sub-admins/{{subAdminId}}/permissions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "permissions": [
+      "overview",
+      "categories",
+      "courses"
+    ]
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

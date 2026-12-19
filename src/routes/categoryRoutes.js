@@ -6,18 +6,18 @@ import {
   updateCategory,
   deleteCategory
 } from '../controllers/categoryController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, requirePermission } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
 router.route('/')
   .get(getAllCategories)
-  .post(protect, createCategory);
+  .post(protect, requirePermission('categories'), createCategory);
 
 router.route('/:id')
   .get(getCategoryById)
-  .put(protect, updateCategory)
-  .patch(protect, updateCategory)
-  .delete(protect, deleteCategory);
+  .put(protect, requirePermission('categories'), updateCategory)
+  .patch(protect, requirePermission('categories'), updateCategory)
+  .delete(protect, requirePermission('categories'), deleteCategory);
 
 export default router;

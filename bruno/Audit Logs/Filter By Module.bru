@@ -1,0 +1,19 @@
+meta {
+  name: Filter By Module
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs?module=categories
+  body: none
+  auth: bearer
+}
+
+params:query {
+  module: categories
+}
+
+auth:bearer {
+  token: {{superAdminToken}}
+}

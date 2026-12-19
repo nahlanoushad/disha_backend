@@ -1,0 +1,19 @@
+meta {
+  name: Resend Invitation
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/admin/invitations/{{invitationId}}/resend
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

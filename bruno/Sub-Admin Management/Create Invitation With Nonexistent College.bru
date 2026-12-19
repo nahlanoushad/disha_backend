@@ -1,0 +1,36 @@
+meta {
+  name: Create Invitation With Nonexistent College
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/admin/invitations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Nonexistent College User",
+    "email": "nonexistentcollege@example.com",
+    "phone": "9876543210",
+    "title": "Student Manager",
+    "assignedCollege": "000000000000000000000000",
+    "permissions": [
+      "overview"
+    ]
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

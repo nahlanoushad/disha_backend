@@ -1,6 +1,6 @@
 import express from 'express';
 import * as entranceExamController from '../controllers/entranceExamController.js';
-import { protect } from '../middleware/authMiddleware.js';
+import { protect, requirePermission } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -8,8 +8,8 @@ const router = express.Router();
 router.get('/', entranceExamController.getEntranceExams);
 router.get('/:id', entranceExamController.getEntranceExam);
 
-// Protected routes (Admin only)
-router.use(protect);
+// Protected routes (Admin + 'entranceExams' permission)
+router.use(protect, requirePermission('entranceExams'));
 
 
 router.post('/', entranceExamController.createEntranceExam);

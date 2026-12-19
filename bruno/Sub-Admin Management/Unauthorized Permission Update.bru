@@ -1,0 +1,32 @@
+meta {
+  name: Unauthorized Permission Update
+  type: http
+  seq: 14
+}
+
+patch {
+  url: {{baseUrl}}/admin/sub-admins/{{subAdminId}}/permissions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{subAdminToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "permissions": [
+      "overview",
+      "students"
+    ]
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

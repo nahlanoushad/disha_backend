@@ -1,0 +1,19 @@
+meta {
+  name: Get Sub-Admin By ID
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin/sub-admins/{{subAdminId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

@@ -1,4 +1,6 @@
 import * as categoryService from '../services/categoryService.js';
+import Category from '../models/Category.js';
+import { createAuditLog, buildSafeChanges } from '../services/auditLogService.js';
 
 /**
  * @desc    Get all categories
@@ -81,6 +83,14 @@ export const getCategoryById = async (req, res, next) => {
 export const createCategory = async (req, res, next) => {
   try {
     const category = await categoryService.createCategory(req.body);
+    await createAuditLog(req, {
+      module: 'categories',
+      action: 'CREATE',
+      resourceType: 'Category',
+      resourceId: category?._id,
+      resourceLabel: category?.name || 'Category',
+      description: `Created category "${category?.name || 'Category'}"`
+    });
     res.status(201).json({
       status: 'success',
       message: 'Category created successfully',
@@ -109,7 +119,19 @@ export const createCategory = async (req, res, next) => {
  */
 export const updateCategory = async (req, res, next) => {
   try {
+    const beforeCategory = req.admin?.role === 'admin'
+      ? await Category.findById(req.params.id).select('name description status').lean()
+      : null;
     const category = await categoryService.updateCategory(req.params.id, req.body);
+    await createAuditLog(req, {
+      module: 'categories',
+      action: 'UPDATE',
+      resourceType: 'Category',
+      resourceId: category?._id || req.params.id,
+      resourceLabel: category?.name || beforeCategory?.name || 'Category',
+      description: `Updated category "${category?.name || beforeCategory?.name || req.params.id}"`,
+      changes: buildSafeChanges(beforeCategory, category, ['name', 'description', 'status'])
+    });
     res.status(200).json({
       status: 'success',
       message: 'Category updated successfully',
@@ -132,7 +154,18 @@ export const updateCategory = async (req, res, next) => {
  */
 export const deleteCategory = async (req, res, next) => {
   try {
+    const beforeCategory = req.admin?.role === 'admin'
+      ? await Category.findById(req.params.id).select('name').lean()
+      : null;
     await categoryService.deleteCategory(req.params.id);
+    await createAuditLog(req, {
+      module: 'categories',
+      action: 'DELETE',
+      resourceType: 'Category',
+      resourceId: req.params.id,
+      resourceLabel: beforeCategory?.name || 'Category',
+      description: `Deleted category "${beforeCategory?.name || req.params.id}"`
+    });
     res.status(200).json({
       status: 'success',
       message: 'Category deleted successfully',

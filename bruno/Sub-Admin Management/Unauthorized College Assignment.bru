@@ -1,0 +1,29 @@
+meta {
+  name: Unauthorized College Assignment
+  type: http
+  seq: 24
+}
+
+patch {
+  url: {{baseUrl}}/admin/sub-admins/{{subAdminId}}/college
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{subAdminToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "assignedCollege": "{{newCollegeId}}"
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

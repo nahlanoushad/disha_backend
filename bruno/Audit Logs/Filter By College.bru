@@ -1,0 +1,19 @@
+meta {
+  name: Filter By College
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs?collegeId={{collegeId}}
+  body: none
+  auth: bearer
+}
+
+params:query {
+  collegeId: {{collegeId}}
+}
+
+auth:bearer {
+  token: {{superAdminToken}}
+}

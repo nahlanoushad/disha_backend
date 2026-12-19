@@ -1,4 +1,6 @@
 import * as courseService from '../services/courseService.js';
+import Course from '../models/Course.js';
+import { createAuditLog, buildSafeChanges } from '../services/auditLogService.js';
 
 /**
  * @desc    Get all courses
@@ -84,6 +86,14 @@ export const getCourseById = async (req, res, next) => {
 export const createCourse = async (req, res, next) => {
   try {
     const course = await courseService.createCourse(req.body);
+    await createAuditLog(req, {
+      module: 'courses',
+      action: 'CREATE',
+      resourceType: 'Course',
+      resourceId: course?._id,
+      resourceLabel: course?.name || 'Course',
+      description: `Created course "${course?.name || 'Course'}"`
+    });
     res.status(201).json({
       status: 'success',
       message: 'Course created successfully',
@@ -112,7 +122,19 @@ export const createCourse = async (req, res, next) => {
  */
 export const updateCourse = async (req, res, next) => {
   try {
+    const beforeCourse = req.admin?.role === 'admin'
+      ? await Course.findById(req.params.id).select('name description duration eligibility status category').lean()
+      : null;
     const course = await courseService.updateCourse(req.params.id, req.body);
+    await createAuditLog(req, {
+      module: 'courses',
+      action: 'UPDATE',
+      resourceType: 'Course',
+      resourceId: course?._id || req.params.id,
+      resourceLabel: course?.name || beforeCourse?.name || 'Course',
+      description: `Updated course "${course?.name || beforeCourse?.name || req.params.id}"`,
+      changes: buildSafeChanges(beforeCourse, course, ['name', 'description', 'duration', 'eligibility', 'status', 'category'])
+    });
     res.status(200).json({
       status: 'success',
       message: 'Course updated successfully',
@@ -135,7 +157,18 @@ export const updateCourse = async (req, res, next) => {
  */
 export const deleteCourse = async (req, res, next) => {
   try {
+    const beforeCourse = req.admin?.role === 'admin'
+      ? await Course.findById(req.params.id).select('name').lean()
+      : null;
     await courseService.deleteCourse(req.params.id);
+    await createAuditLog(req, {
+      module: 'courses',
+      action: 'DELETE',
+      resourceType: 'Course',
+      resourceId: req.params.id,
+      resourceLabel: beforeCourse?.name || 'Course',
+      description: `Deleted course "${beforeCourse?.name || req.params.id}"`
+    });
     res.status(200).json({
       status: 'success',
       message: 'Course deleted successfully',

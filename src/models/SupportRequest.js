@@ -47,6 +47,11 @@ const supportRequestSchema = new mongoose.Schema(
       trim: true,
       default: ''
     },
+    college: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'College',
+      default: null
+    },
     status: {
       type: String,
       enum: ['Pending', 'In Review', 'Guided', 'Resolved'],
@@ -63,6 +68,8 @@ const supportRequestSchema = new mongoose.Schema(
     collection: 'supportrequests'
   }
 );
+
+supportRequestSchema.index({ college: 1, status: 1 });
 
 const SupportRequest = mongoose.model('SupportRequest', supportRequestSchema);
 

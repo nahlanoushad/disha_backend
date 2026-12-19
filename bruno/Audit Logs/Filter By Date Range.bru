@@ -1,0 +1,20 @@
+meta {
+  name: Filter By Date Range
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs?fromDate=2026-01-01&toDate=2026-12-31
+  body: none
+  auth: bearer
+}
+
+params:query {
+  fromDate: 2026-01-01
+  toDate: 2026-12-31
+}
+
+auth:bearer {
+  token: {{superAdminToken}}
+}

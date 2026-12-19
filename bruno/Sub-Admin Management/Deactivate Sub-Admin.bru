@@ -1,0 +1,29 @@
+meta {
+  name: Deactivate Sub-Admin
+  type: http
+  seq: 12
+}
+
+patch {
+  url: {{baseUrl}}/admin/sub-admins/{{subAdminId}}/status
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "status": "inactive"
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

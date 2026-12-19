@@ -1,0 +1,35 @@
+meta {
+  name: Unauthorized Invitation Creation
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/admin/invitations
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{subAdminToken}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Unauthorized Invitee",
+    "email": "unauth-invite@example.com",
+    "phone": "9876543210",
+    "title": "Course Manager",
+    "permissions": [
+      "categories"
+    ]
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

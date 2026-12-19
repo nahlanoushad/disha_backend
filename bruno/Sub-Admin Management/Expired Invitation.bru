@@ -1,0 +1,15 @@
+meta {
+  name: Expired Invitation
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/admin/invitations/verify?token={{expiredInviteToken}}
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:5000/api
+}

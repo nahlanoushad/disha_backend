@@ -1,0 +1,15 @@
+meta {
+  name: Invalid Audit Log ID
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs/invalid-id-123
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{superAdminToken}}
+}

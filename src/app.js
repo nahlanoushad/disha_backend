@@ -14,6 +14,10 @@ import studentAptitudeRoutes from './routes/studentAptitudeRoutes.js';
 import collegeRoutes from './routes/collegeRoutes.js';
 import adminCareerAssessmentRoutes from './routes/adminCareerAssessmentRoutes.js';
 import adminDashboardRoutes from './routes/adminDashboardRoutes.js';
+import adminInvitationRoutes from './routes/adminInvitationRoutes.js';
+import adminSubAdminRoutes from './routes/adminSubAdminRoutes.js';
+import adminCollegeRoutes from './routes/adminCollegeRoutes.js';
+import adminAuditLogRoutes from './routes/adminAuditLogRoutes.js';
 const app = express();
 
 // Enable CORS
@@ -50,6 +54,10 @@ app.use('/api/entrance-exams', entranceExamRoutes);
 app.use('/api/admin/students', studentAdminRoutes);
 app.use('/api/admin/career-assessment', adminCareerAssessmentRoutes);
 app.use('/api/admin/dashboard', adminDashboardRoutes);
+app.use('/api/admin/invitations', adminInvitationRoutes);
+app.use('/api/admin/sub-admins', adminSubAdminRoutes);
+app.use('/api/admin/colleges', adminCollegeRoutes);
+app.use('/api/admin/audit-logs', adminAuditLogRoutes);
 app.use('/api/student/notifications', studentNotificationRoutes);
 app.use('/api/student/aptitude', studentAptitudeRoutes);
 app.use('/api/student', studentAuthRoutes);
